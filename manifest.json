@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Kimai Enhancement Suite",
+  "version": "1.1.0",
+  "description": "Adds a Day view to Kimai's Weekly hours page so you can log time one day at a time.",
+  "content_scripts": [
+    {
+      "matches": ["https://timetracking.mearra.io/*/quick_entry*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

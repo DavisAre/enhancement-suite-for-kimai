@@ -1,0 +1,173 @@
+/*
+ * Kimai Enhancement Suite – Daily view
+ * Colours, radii and shadows come only from Kimai's Tabler theme variables,
+ * so the view follows Kimai's light/dark theme and any custom brand colour.
+ * Buttons, inputs, cards and dropdowns reuse Kimai's own component classes
+ * (.btn-primary, .form-control, .card, .dropdown-menu); this file only adds layout.
+ */
+.kdv-root {
+  --kdv-accent: var(--tblr-primary);
+  --kdv-accent-rgb: var(--tblr-primary-rgb);
+  --kdv-border: var(--tblr-border-color);
+  --kdv-muted: var(--tblr-secondary);
+  --kdv-radius: var(--tblr-border-radius);
+  --kdv-radius-lg: var(--tblr-border-radius-lg);
+  color: var(--tblr-body-color);
+  margin-bottom: 2rem;
+}
+.kdv-root[hidden], section.quick-entry-page[hidden] { display: none !important; }
+.kdv-muted { color: var(--tblr-secondary); }
+.kdv-ico { width: 1.05em; height: 1.05em; vertical-align: -0.15em; flex: none; }
+
+/* Day / Week switch – active state is Kimai's .btn-primary (set in JS) */
+.kdv-toggle { margin-right: .5rem; }
+.kdv-toolbar .kdv-toggle { margin-right: 0; }
+
+/* Toolbar */
+.kdv-toolbar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.kdv-spacer { flex: 1; }
+.kdv-toolbar .btn { display: inline-flex; align-items: center; gap: .4rem; }
+.kdv-datenav {
+  display: inline-flex; align-items: stretch;
+  background: var(--tblr-bg-surface);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  min-height: calc(1.4285714em + 1rem + 2px);
+}
+.kdv-iconbtn {
+  background: none; border: 0; color: var(--tblr-secondary);
+  padding: 0 .6rem; cursor: pointer;
+  display: inline-flex; align-items: center;
+  border-radius: var(--tblr-border-radius);
+}
+.kdv-iconbtn:hover { color: var(--tblr-body-color); background: var(--tblr-active-bg, rgba(var(--tblr-primary-rgb), .06)); }
+.kdv-iconbtn:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: -2px; }
+.kdv-datelabel {
+  position: relative; display: inline-flex; align-items: center; gap: .4rem;
+  padding: 0 .8rem; margin: 0; min-width: 14rem; justify-content: center;
+  cursor: pointer; font-weight: var(--tblr-font-weight-medium, 500);
+  border-left: 1px solid var(--tblr-border-color);
+  border-right: 1px solid var(--tblr-border-color);
+}
+.kdv-datelabel .kdv-muted { font-weight: normal; }
+.kdv-datepicker { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+
+/* Day tabs – same pattern as Tabler's .nav-tabs: primary underline for the selected day,
+   Kimai's "today" highlight (the colour used on today's column in Weekly hours) for today. */
+.kdv-tabs {
+  display: grid; grid-template-columns: repeat(7, 1fr) auto;
+  border-bottom: 1px solid var(--tblr-border-color);
+  margin-bottom: 1rem;
+}
+.kdv-tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  color: var(--tblr-secondary); text-align: left; font: inherit;
+  padding: .5rem .6rem .55rem; display: flex; flex-direction: column; gap: .1rem; cursor: pointer;
+  border-radius: var(--tblr-border-radius) var(--tblr-border-radius) 0 0;
+}
+.kdv-tab:hover { color: var(--tblr-body-color); background: var(--tblr-active-bg, rgba(var(--tblr-primary-rgb), .04)); }
+.kdv-tab:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: -2px; }
+.kdv-tab.is-today { background: var(--tblr-highlight-bg); color: var(--tblr-body-color); }
+.kdv-tab.is-active { color: var(--tblr-primary); border-bottom-color: var(--tblr-primary); font-weight: var(--tblr-font-weight-bold, 600); }
+.kdv-tab-day { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; font-weight: var(--tblr-font-weight-medium, 500); }
+.kdv-tab-total { font-size: 1rem; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: .3rem; color: var(--tblr-body-color); }
+.kdv-tab.is-active .kdv-tab-total { color: var(--tblr-primary); }
+.kdv-tab-week { cursor: default; text-align: right; align-items: flex-end; }
+.kdv-tab-week:hover { background: none; }
+.kdv-tab-week .kdv-tab-total { font-weight: var(--tblr-font-weight-bold, 600); }
+
+/* Entry list – lives inside Kimai's .card */
+.kdv-card { overflow: hidden; }
+.kdv-empty { padding: 3.5rem 1rem; text-align: center; display: flex; flex-direction: column; gap: .75rem; align-items: center; }
+.kdv-link { color: var(--tblr-link-color, var(--tblr-primary)); display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; font-weight: var(--tblr-font-weight-medium, 500); }
+.kdv-link:hover { text-decoration: underline; }
+
+.kdv-row {
+  display: grid; grid-template-columns: 1fr auto 4.5rem auto auto;
+  align-items: center; gap: 1rem; padding: .75rem 1rem;
+  border-bottom: 1px solid var(--tblr-border-color);
+}
+.kdv-row:last-child { border-bottom: 0; }
+.kdv-row:not(.kdv-row-total):hover { background: var(--tblr-active-bg, rgba(var(--tblr-primary-rgb), .04)); }
+.kdv-row.is-running { background: rgba(var(--tblr-success-rgb), .08); box-shadow: inset 3px 0 0 var(--tblr-success); }
+.kdv-row-title { font-weight: var(--tblr-font-weight-bold, 600); display: flex; align-items: center; gap: .5rem; }
+.kdv-row-title .kdv-muted { font-weight: normal; }
+.kdv-row-sub { margin-top: .1rem; padding-left: 1.1rem; }
+.kdv-row-notes { padding-left: 1.1rem; font-size: .8125rem; white-space: pre-line; margin-top: .1rem; }
+/* project colour comes from Kimai's own project settings */
+.kdv-dot { width: .6rem; height: .6rem; border-radius: 50%; flex: none; }
+.kdv-row-time { font-variant-numeric: tabular-nums; font-size: .8125rem; }
+.kdv-row-dur { font-size: 1.15rem; font-weight: var(--tblr-font-weight-bold, 600); text-align: right; font-variant-numeric: tabular-nums; }
+.kdv-row .btn { display: inline-flex; align-items: center; gap: .35rem; min-width: 5rem; justify-content: center; }
+.kdv-row-total { background: var(--tblr-bg-surface-secondary); }
+.kdv-row-total .kdv-row-pad { grid-column: span 2; }
+
+/* Dialog */
+.kdv-modal {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(var(--tblr-body-color-rgb, 0, 0, 0), .32);
+  backdrop-filter: blur(2px);
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh;
+}
+.kdv-dialog {
+  background: var(--tblr-bg-surface); color: var(--tblr-body-color);
+  border: 1px solid var(--tblr-border-color-translucent, var(--tblr-border-color));
+  border-radius: var(--tblr-border-radius-lg);
+  box-shadow: 0 16px 48px rgba(var(--tblr-body-color-rgb, 0, 0, 0), .18);
+  width: min(620px, 94vw);
+}
+.kdv-dialog-sm { width: min(420px, 94vw); }
+.kdv-dialog-head {
+  position: relative; font-weight: var(--tblr-font-weight-bold, 600); font-size: 1rem;
+  padding: .9rem 3rem .9rem 1.25rem;
+  border-bottom: 1px solid var(--tblr-border-color);
+}
+.kdv-dialog-head .kdv-close { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); height: 2rem; }
+.kdv-dialog-body { padding: 1.1rem 1.25rem; display: flex; flex-direction: column; gap: .65rem; }
+.kdv-dialog-foot {
+  display: flex; gap: .5rem; align-items: center;
+  padding: .75rem 1.25rem; border-top: 1px solid var(--tblr-border-color);
+  background: var(--tblr-bg-surface-secondary);
+  border-radius: 0 0 var(--tblr-border-radius-lg) var(--tblr-border-radius-lg);
+}
+.kdv-dialog-sm .kdv-dialog-foot { border-top: 0; background: none; padding-top: 0; }
+.kdv-label { font-weight: var(--tblr-font-weight-medium, 500); margin: 0; }
+.kdv-grid { display: grid; grid-template-columns: 1fr 8.5rem; gap: .65rem; }
+.kdv-dialog .kdv-notes { resize: vertical; min-height: 3.6rem; }
+.kdv-dialog .kdv-dur { font-size: 1.75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.kdv-hint { font-size: .8125rem; }
+.kdv-error { font-size: .875rem; }
+.kdv-recent { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; font-size: .8125rem; }
+.kdv-chip.btn { font-weight: normal; }
+
+/* Searchable project / activity picker – button looks like Kimai's inputs, list uses .dropdown-menu */
+.kdv-combo { position: relative; }
+/* Kimai's .form-select draws the chevron; extra specificity so its display:block can't override the layout */
+.kdv-combo .kdv-combo-btn { display: flex; align-items: center; width: 100%; text-align: left; cursor: pointer; min-height: 2.75rem; }
+.kdv-combo-val { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.kdv-combo-sub { font-size: .75rem; color: var(--tblr-secondary); }
+.kdv-combo-title { font-weight: var(--tblr-font-weight-medium, 500); color: var(--tblr-body-color); }
+.kdv-combo-pop.dropdown-menu { display: block; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; padding: .4rem; min-width: 0; margin: 0; }
+.kdv-combo-pop.dropdown-menu[hidden] { display: none; }
+.kdv-combo-list { max-height: 280px; overflow-y: auto; margin-top: .35rem; }
+.kdv-opt { padding: .4rem .6rem; border-radius: var(--tblr-border-radius); cursor: pointer; display: flex; flex-direction: column; color: var(--tblr-body-color); }
+.kdv-opt.is-hi { background: rgba(var(--tblr-primary-rgb), .1); }
+.kdv-opt.is-sel { font-weight: var(--tblr-font-weight-bold, 600); color: var(--tblr-primary); }
+
+/* Toasts – Kimai's success / danger colours */
+.kdv-toast {
+  position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); z-index: 2100;
+  background: var(--tblr-success); color: var(--tblr-primary-fg, #fff);
+  padding: .6rem 1.1rem; border-radius: var(--tblr-border-radius-lg);
+  box-shadow: 0 8px 24px rgba(var(--tblr-body-color-rgb, 0, 0, 0), .18);
+  transition: opacity .4s; max-width: 90vw;
+}
+.kdv-toast.is-error { background: var(--tblr-danger); }
+.kdv-toast.is-out { opacity: 0; }
+
+@media (max-width: 800px) {
+  .kdv-tabs { grid-template-columns: repeat(7, 1fr); }
+  .kdv-tab-week { display: none; }
+  .kdv-row { grid-template-columns: 1fr auto; }
+  .kdv-row-time { display: none; }
+}
