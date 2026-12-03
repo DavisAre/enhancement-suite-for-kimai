@@ -1,5 +1,5 @@
 /*
- * Kimai Enhancement Suite – Daily view
+ * Enhancement Suite for Kimai – Daily view
  * Colours, radii and shadows come only from Kimai's Tabler theme variables,
  * so the view follows Kimai's light/dark theme and any custom brand colour.
  * Buttons, inputs, cards and dropdowns reuse Kimai's own component classes
@@ -16,6 +16,11 @@
   margin-bottom: 2rem;
 }
 section.quick-entry-page[hidden] { display: none !important; }
+/* Set on <html> at document_start for /quick_entry/?view=daily: hide Kimai's weekly grid and week
+   picker before the first paint, and keep the title invisible (space kept) until it is renamed. */
+html.kes-daily section.quick-entry-page,
+html.kes-daily .page-header { display: none !important; }
+html.kes-daily:not(.kes-ready) h2.page-title { visibility: hidden; }
 .kdv-muted { color: var(--tblr-secondary); }
 .kdv-ico { width: 1.05em; height: 1.05em; vertical-align: -0.15em; flex: none; }
 
@@ -48,8 +53,8 @@ section.quick-entry-page[hidden] { display: none !important; }
 .kdv-datelabel .kdv-muted { font-weight: normal; }
 .kdv-datepicker { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 
-/* Day tabs – same pattern as Tabler's .nav-tabs: primary underline for the selected day,
-   Kimai's "today" highlight (the colour used on today's column in Weekly hours) for today. */
+/* Day tabs – same pattern as Tabler's .nav-tabs: primary underline and a light primary tint
+   for the selected day; today gets a small primary dot next to the weekday. */
 .kdv-tabs {
   display: grid; grid-template-columns: repeat(7, 1fr) auto;
   border-bottom: 1px solid var(--tblr-border-color);
@@ -63,8 +68,12 @@ section.quick-entry-page[hidden] { display: none !important; }
 }
 .kdv-tab:hover { color: var(--tblr-body-color); background: var(--tblr-active-bg, rgba(var(--tblr-primary-rgb), .04)); }
 .kdv-tab:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: -2px; }
-.kdv-tab.is-today { background: var(--tblr-highlight-bg); color: var(--tblr-body-color); }
-.kdv-tab.is-active { color: var(--tblr-primary); border-bottom-color: var(--tblr-primary); font-weight: var(--tblr-font-weight-bold, 600); }
+.kdv-tab.is-today { color: var(--tblr-body-color); }
+.kdv-tab.is-today .kdv-tab-day::after {
+  content: ''; display: inline-block; width: .4rem; height: .4rem; margin-left: .35rem;
+  border-radius: 50%; background: var(--tblr-primary); vertical-align: .1em;
+}
+.kdv-tab.is-active { color: var(--tblr-primary); border-bottom-color: var(--tblr-primary); font-weight: var(--tblr-font-weight-bold, 600); background: rgba(var(--tblr-primary-rgb), .06); }
 .kdv-tab-day { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; font-weight: var(--tblr-font-weight-medium, 500); }
 .kdv-tab-total { font-size: 1rem; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: .3rem; color: var(--tblr-body-color); }
 .kdv-tab.is-active .kdv-tab-total { color: var(--tblr-primary); }

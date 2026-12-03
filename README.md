@@ -1,4 +1,6 @@
-# Kimai Enhancement Suite
+# Enhancement Suite for Kimai
+
+_An independent extension for [Kimai](https://www.kimai.org); not affiliated with or endorsed by Kimai or Kevin Papst. "Kimai" is a registered trademark of Kevin Papst._
 
 Adds **Daily hours** to Kimai's *Time Tracking* menu on timetracking.mearra.io, right above
 *Weekly hours*. It opens at `/en/quick_entry/?view=daily` (bookmarkable; `&date=YYYY-MM-DD`

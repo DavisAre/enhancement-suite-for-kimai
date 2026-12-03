@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   'use strict';
   if (window.__kdvLoaded) return;
   window.__kdvLoaded = true;
@@ -121,13 +121,19 @@
   // "Daily hours" sits above Kimai's own "Weekly hours" entry in the Time Tracking menu and uses
   // the same markup. The Daily view lives at Weekly hours' address with ?view=daily, so it has its
   // own URL (bookmarks, back button) while "Weekly hours" stays Kimai's untouched original page.
-  const weeklyLink = document.querySelector('a.navbar-menu-quick_entry');
-  const quickEntryPath = weeklyLink ? new URL(weeklyLink.href).pathname : null;
+  //
+  // The script runs at document_start (see manifest) so nothing shifts after the page appears:
+  // the menu item is inserted the moment Kimai's menu link is parsed, before the first paint,
+  // and the Daily view's page is marked on <html> so content.css hides the weekly grid up front.
   const params = new URLSearchParams(location.search);
-  const onQuickEntry = quickEntryPath ? location.pathname === quickEntryPath : /\/quick_entry\/?$/.test(location.pathname);
+  const onQuickEntry = /\/quick_entry\/?$/.test(location.pathname);
   const isDaily = onQuickEntry && params.get('view') === 'daily';
+  if (isDaily) document.documentElement.classList.add('kes-daily');
+  let quickEntryPath = onQuickEntry ? location.pathname : null;
 
-  if (weeklyLink) {
+  function addMenuItem(weeklyLink) {
+    if (weeklyLink.parentElement.querySelector('.navbar-menu-kes-daily')) return;
+    quickEntryPath = new URL(weeklyLink.href, location.href).pathname;
     const dailyLink = h(`
       <a class="dropdown-item navbar-menu-kes-daily" href="${esc(quickEntryPath)}?view=daily">
         <span class="nav-link-icon d-md-none d-lg-inline-block text-center"><i class="fas fa-calendar-day"></i></span>
@@ -139,17 +145,40 @@
       dailyLink.classList.add('active');
     }
   }
+
+  // Call cb as soon as an element matching sel exists (watching the page while it is parsed).
+  function whenElement(sel, cb) {
+    const now = document.querySelector(sel);
+    if (now) { cb(now); return; }
+    const mo = new MutationObserver(() => {
+      const el = document.querySelector(sel);
+      if (el) { mo.disconnect(); cb(el); }
+    });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => {
+      mo.disconnect();
+      const el = document.querySelector(sel);
+      if (el) cb(el);
+    }, { once: true });
+  }
+  whenElement('a.navbar-menu-quick_entry', addMenuItem);
+
   if (!isDaily) return;
 
-  // ---------- Daily view mount ----------
+  // ---------- Daily view mount (once the page is parsed) ----------
+  if (document.readyState === 'loading') {
+    await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+  }
   const section = document.querySelector('section.quick-entry-page');
-  if (!section) return;
+  if (!section) { document.documentElement.classList.remove('kes-daily'); return; }
   // Kimai's page header only holds the week picker, which the Daily view replaces.
   const header = document.querySelector('.page-header');
   if (header) header.style.display = 'none';
   section.hidden = true;
-  // Kimai renders the page title in the top navbar (and a mobile copy)
+  // Kimai renders the page title in the top navbar (and a mobile copy); content.css keeps it
+  // invisible until it has been renamed, so "Weekly hours" never flashes.
   document.querySelectorAll('h2.page-title').forEach((t) => { t.textContent = 'Daily hours'; });
+  document.documentElement.classList.add('kes-ready');
 
   const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
   state.date = isDate(params.get('date')) ? params.get('date') : localToday();
