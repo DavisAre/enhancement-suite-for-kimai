@@ -3,7 +3,6 @@
   if (window.__kdvLoaded) return;
   window.__kdvLoaded = true;
 
-  const LOOK_KEY = 'kes-look'; // 'new' (default) or 'original'
   const DEFAULT_START = '09:00';
   const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -118,72 +117,54 @@
 
   const projectLabel = (id) => state.projects.find((p) => p.id === id);
 
-  // ---------- DOM: mount ----------
+  // ---------- menu item (every Kimai page) ----------
+  // "Daily hours" sits above Kimai's own "Weekly hours" entry in the Time Tracking menu and uses
+  // the same markup. The Daily view lives at Weekly hours' address with ?view=daily, so it has its
+  // own URL (bookmarks, back button) while "Weekly hours" stays Kimai's untouched original page.
+  const weeklyLink = document.querySelector('a.navbar-menu-quick_entry');
+  const quickEntryPath = weeklyLink ? new URL(weeklyLink.href).pathname : null;
+  const params = new URLSearchParams(location.search);
+  const onQuickEntry = quickEntryPath ? location.pathname === quickEntryPath : /\/quick_entry\/?$/.test(location.pathname);
+  const isDaily = onQuickEntry && params.get('view') === 'daily';
+
+  if (weeklyLink) {
+    const dailyLink = h(`
+      <a class="dropdown-item navbar-menu-kes-daily" href="${esc(quickEntryPath)}?view=daily">
+        <span class="nav-link-icon d-md-none d-lg-inline-block text-center"><i class="fas fa-calendar-day"></i></span>
+        Daily hours
+      </a>`);
+    weeklyLink.parentElement.insertBefore(dailyLink, weeklyLink);
+    if (isDaily) {
+      weeklyLink.classList.remove('active');
+      dailyLink.classList.add('active');
+    }
+  }
+  if (!isDaily) return;
+
+  // ---------- Daily view mount ----------
   const section = document.querySelector('section.quick-entry-page');
   if (!section) return;
+  // Kimai's page header only holds the week picker, which the Daily view replaces.
   const header = document.querySelector('.page-header');
-  const weekForm = header && header.querySelector('form[name="quick_entry_weekrange_form"]');
+  if (header) header.style.display = 'none';
+  section.hidden = true;
   // Kimai renders the page title in the top navbar (and a mobile copy)
-  const titleEls = [...document.querySelectorAll('h2.page-title')];
-  const originalTitles = titleEls.map((t) => t.textContent);
+  document.querySelectorAll('h2.page-title').forEach((t) => { t.textContent = 'Daily hours'; });
 
-  const params = new URLSearchParams(location.search);
-  const formDate = document.querySelector('input[name="date"]')?.value;
-  const initialDate = params.get('date') || formDate || localToday();
-  state.date = initialDate;
-  // If the week shown contains today, open today rather than the week's first day.
-  if (weekDays(initialDate).includes(localToday())) state.date = localToday();
+  const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+  state.date = isDate(params.get('date')) ? params.get('date') : localToday();
 
-  // One icon button in Kimai's top bar switches between the new Daily view and Kimai's original page.
-  // It reuses Kimai's own top-bar markup and Font Awesome icons so it matches the buttons next to it.
-  // Kimai renders two top bars (mobile + desktop); add the button to each.
-  const makeSwitch = () => h(`
-    <div class="nav-item d-flex me-1 kdv-switch">
-      <a href="#" class="btn btn-icon px-0" role="button"><i class="icon fas"></i></a>
-    </div>`);
-  const anchors = [...document.querySelectorAll('.nav-item.recent-activities')];
-  const switches = anchors.map((a) => { const s = makeSwitch(); a.parentElement.insertBefore(s, a); return s; });
-  if (!switches.length) {
-    const s = makeSwitch();
-    s.classList.add('kdv-switch-floating');
-    document.body.append(s);
-    switches.push(s);
-  }
-  switches.forEach((s) => s.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); setMode(mode === 'day' ? 'week' : 'day'); }));
-
-  const root = h('<div class="kdv-root" hidden></div>');
+  const root = h('<div class="kdv-root"></div>');
   section.parentElement.insertBefore(root, section);
 
-  let mode = localStorage.getItem(LOOK_KEY) === 'original' ? 'week' : 'day';
-  let dirty = false; // entries changed in Day view → Kimai's weekly form is stale
-
-  function setMode(m) {
-    if (m === 'week' && dirty) {
-      // Reload so the weekly grid shows what was saved in the Day view (saving a stale grid could overwrite it).
-      localStorage.setItem(LOOK_KEY, 'original');
-      const u = new URL(location.href);
-      u.searchParams.set('date', state.date);
-      location.href = u.toString();
-      return;
-    }
-    mode = m;
-    localStorage.setItem(LOOK_KEY, m === 'day' ? 'new' : 'original');
-    const label = m === 'day' ? 'Switch to the original Kimai view' : 'Switch to the daily view';
-    switches.forEach((s) => {
-      const a = s.querySelector('a');
-      s.querySelector('i').className = 'icon fas ' + (m === 'day' ? 'fa-table' : 'fa-calendar-day');
-      a.title = label;
-      a.setAttribute('aria-label', label);
-    });
-    const day = m === 'day';
-    root.hidden = !day;
-    section.hidden = day;
-    if (weekForm) weekForm.style.display = day ? 'none' : '';
-    // In Day view the header row only holds the week picker, so hide it.
-    if (header) header.style.display = day ? 'none' : '';
-    titleEls.forEach((t, i) => { t.textContent = day ? 'Daily hours' : originalTitles[i]; });
-    if (day) refresh();
+  // Keep the shown day in the address so refresh / bookmarks / sharing keep it.
+  function syncUrl() {
+    const u = new URL(location.href);
+    u.searchParams.set('view', 'daily');
+    if (state.date === localToday()) u.searchParams.delete('date'); else u.searchParams.set('date', state.date);
+    history.replaceState(null, '', u);
   }
+  const weeklyUrl = () => `${quickEntryPath || location.pathname}?date=${state.date}`;
 
   // ---------- render ----------
   function dayTotal(d) { return state.entries.filter((e) => datePart(e.begin) === d).reduce((s, e) => s + entrySeconds(e), 0); }
@@ -214,6 +195,7 @@
         ${d !== today ? '<button type="button" class="btn kdv-today">Today</button>' : ''}
         <div class="kdv-spacer"></div>
         <a class="btn kdv-copy" href="#" title="Copy all entries from the previous day with time">${icon('copy')} Copy previous day</a>
+        <a class="btn kdv-weekly" href="${esc(weeklyUrl())}" title="Open this week in Kimai's Weekly hours grid"><i class="fas fa-th"></i> Weekly grid</a>
       </div>
 
       <div class="kdv-tabs" role="tablist">
@@ -293,8 +275,10 @@
   }
 
   function goto(d) {
+    if (!isDate(d)) return;
     const sameWeek = weekDays(state.date).includes(d);
     state.date = d;
+    syncUrl();
     if (sameWeek) render(); else refresh();
   }
 
@@ -325,7 +309,7 @@
     if (lbl) { const inp = lbl.querySelector('input'); try { inp.showPicker(); } catch (_) { inp.focus(); } }
   });
   document.addEventListener('keydown', (e) => {
-    if (mode !== 'day' || document.querySelector('.kdv-modal')) return;
+    if (document.querySelector('.kdv-modal')) return;
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
     if (e.key === 'ArrowLeft') goto(addDays(state.date, -1));
     else if (e.key === 'ArrowRight') goto(addDays(state.date, 1));
@@ -334,7 +318,6 @@
 
   // Live update of running timers
   setInterval(() => {
-    if (mode !== 'day') return;
     const running = state.entries.filter((x) => !x.end);
     if (!running.length) return;
     running.forEach((r) => { const el = root.querySelector(`[data-dur="${r.id}"]`); if (el) el.textContent = fmtDur(entrySeconds(r)); });
@@ -342,7 +325,7 @@
   }, 20000);
 
   async function run(fn, okMsg) {
-    try { await fn(); dirty = true; if (okMsg) toast(okMsg); } catch (err) { toast(err.message, true); }
+    try { await fn(); if (okMsg) toast(okMsg); } catch (err) { toast(err.message, true); }
     await loadWeek().catch(() => {});
     render();
   }
@@ -605,5 +588,5 @@
     setTimeout(() => t.remove(), isError ? 5400 : 2600);
   }
 
-  setMode(mode);
+  refresh();
 })();
