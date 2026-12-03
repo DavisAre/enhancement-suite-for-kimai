@@ -3,7 +3,7 @@
   if (window.__kdvLoaded) return;
   window.__kdvLoaded = true;
 
-  const MODE_KEY = 'kdv-mode';
+  const LOOK_KEY = 'kes-look'; // 'new' (default) or 'original'
   const DEFAULT_START = '09:00';
   const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -134,48 +134,56 @@
   // If the week shown contains today, open today rather than the week's first day.
   if (weekDays(initialDate).includes(localToday())) state.date = localToday();
 
-  const toggle = h(`
-    <div class="kdv-toggle btn-group" role="group" aria-label="View">
-      <button type="button" class="btn" data-mode="day">Day</button>
-      <button type="button" class="btn" data-mode="week">Week</button>
+  // One icon button in Kimai's top bar switches between the new Daily view and Kimai's original page.
+  // It reuses Kimai's own top-bar markup and Font Awesome icons so it matches the buttons next to it.
+  // Kimai renders two top bars (mobile + desktop); add the button to each.
+  const makeSwitch = () => h(`
+    <div class="nav-item d-flex me-1 kdv-switch">
+      <a href="#" class="btn btn-icon px-0" role="button"><i class="icon fas"></i></a>
     </div>`);
-  let headerRight = header && header.querySelector('.row > .col-auto');
-  if (!headerRight && header && header.querySelector('.row')) {
-    headerRight = h('<div class="col-auto ms-auto"></div>');
-    header.querySelector('.row').append(headerRight);
+  const anchors = [...document.querySelectorAll('.nav-item.recent-activities')];
+  const switches = anchors.map((a) => { const s = makeSwitch(); a.parentElement.insertBefore(s, a); return s; });
+  if (!switches.length) {
+    const s = makeSwitch();
+    s.classList.add('kdv-switch-floating');
+    document.body.append(s);
+    switches.push(s);
   }
-  if (headerRight) headerRight.prepend(toggle);
-  else section.parentElement.insertBefore(toggle, section);
+  switches.forEach((s) => s.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); setMode(mode === 'day' ? 'week' : 'day'); }));
 
   const root = h('<div class="kdv-root" hidden></div>');
   section.parentElement.insertBefore(root, section);
 
-  let mode = localStorage.getItem(MODE_KEY) || 'day';
+  let mode = localStorage.getItem(LOOK_KEY) === 'original' ? 'week' : 'day';
   let dirty = false; // entries changed in Day view → Kimai's weekly form is stale
 
   function setMode(m) {
     if (m === 'week' && dirty) {
       // Reload so the weekly grid shows what was saved in the Day view (saving a stale grid could overwrite it).
-      localStorage.setItem(MODE_KEY, 'week');
+      localStorage.setItem(LOOK_KEY, 'original');
       const u = new URL(location.href);
       u.searchParams.set('date', state.date);
       location.href = u.toString();
       return;
     }
     mode = m;
-    localStorage.setItem(MODE_KEY, m);
-    toggle.querySelectorAll('button').forEach((b) => { const on = b.dataset.mode === m; b.classList.toggle('btn-primary', on); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+    localStorage.setItem(LOOK_KEY, m === 'day' ? 'new' : 'original');
+    const label = m === 'day' ? 'Switch to the original Kimai view' : 'Switch to the daily view';
+    switches.forEach((s) => {
+      const a = s.querySelector('a');
+      s.querySelector('i').className = 'icon fas ' + (m === 'day' ? 'fa-table' : 'fa-calendar-day');
+      a.title = label;
+      a.setAttribute('aria-label', label);
+    });
     const day = m === 'day';
     root.hidden = !day;
     section.hidden = day;
     if (weekForm) weekForm.style.display = day ? 'none' : '';
-    // In Day view the header row only holds the week picker, so hide it and carry the toggle into our toolbar.
+    // In Day view the header row only holds the week picker, so hide it.
     if (header) header.style.display = day ? 'none' : '';
-    if (headerRight && !day) headerRight.prepend(toggle);
     titleEls.forEach((t, i) => { t.textContent = day ? 'Daily hours' : originalTitles[i]; });
     if (day) refresh();
   }
-  toggle.addEventListener('click', (e) => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
 
   // ---------- render ----------
   function dayTotal(d) { return state.entries.filter((e) => datePart(e.begin) === d).reduce((s, e) => s + entrySeconds(e), 0); }
@@ -206,7 +214,6 @@
         ${d !== today ? '<button type="button" class="btn kdv-today">Today</button>' : ''}
         <div class="kdv-spacer"></div>
         <a class="btn kdv-copy" href="#" title="Copy all entries from the previous day with time">${icon('copy')} Copy previous day</a>
-        <span class="kdv-toggle-slot"></span>
       </div>
 
       <div class="kdv-tabs" role="tablist">
@@ -255,7 +262,6 @@
             </div>
           </div>` : ''}
       </div>`;
-    if (mode === 'day') root.querySelector('.kdv-toggle-slot')?.replaceWith(toggle);
   }
 
   function icon(name) {

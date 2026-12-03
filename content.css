@@ -19,9 +19,8 @@
 .kdv-muted { color: var(--tblr-secondary); }
 .kdv-ico { width: 1.05em; height: 1.05em; vertical-align: -0.15em; flex: none; }
 
-/* Day / Week switch – active state is Kimai's .btn-primary (set in JS) */
-.kdv-toggle { margin-right: .5rem; }
-.kdv-toolbar .kdv-toggle { margin-right: 0; }
+/* Top-bar look switch (markup and icon come from Kimai's top bar) */
+.kdv-switch-floating { position: fixed; top: .75rem; right: 1rem; z-index: 1500; }
 
 /* Toolbar */
 .kdv-toolbar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
