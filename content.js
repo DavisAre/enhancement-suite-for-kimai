@@ -73,6 +73,7 @@
     activitiesByProject: new Map(),
     loading: false,
     canContinue: false, // Mearra's Continue endpoint is available (checked in loadMeta)
+    canDelete: null, // null = unknown (show Delete); false = show "Reset to 0:00" instead (checked in loadMeta)
   };
 
   const weekStart = (d) => { const diff = (dow(d) - state.weekStartDay + 7) % 7; return addDays(d, -diff); };
@@ -89,8 +90,25 @@
     }
   }
 
+  // Kimai's own "My times" list adds a Delete item (class dd-ts-trash) to an entry only when the user
+  // may delete it. Read that list once: entries with Edit but no Delete mean deleting isn't allowed.
+  async function detectDelete() {
+    try {
+      const locale = location.pathname.split('/')[1] || 'en';
+      const res = await fetch(`/${locale}/timesheet/`, { credentials: 'same-origin' });
+      if (!res.ok) return null;
+      const html = await res.text();
+      if (html.includes('dd-ts-trash')) return true;
+      if (html.includes('dd-ts-edit')) return false;
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function loadMeta() {
     detectContinue().then((ok) => { state.canContinue = ok; if (ok) render(); });
+    detectDelete().then((ok) => { state.canDelete = ok; });
     const [me, projects, customers, recent] = await Promise.all([
       api('/users/me').catch(() => null),
       api('/projects?visible=1'),
@@ -459,14 +477,15 @@
                   return p ? `<button type="button" class="btn btn-sm btn-pill kdv-chip" data-recent="${i}">${esc(p.name)}</button>` : '';
                 }).join('')}
               </div>` : ''}
-            <div class="kdv-hint kdv-muted">Duration like 1:30, 1.5, 90m or 1h30. ${!editing ? 'Leave empty to start a timer (today only).' : ''}</div>
+            <div class="kdv-hint kdv-muted">Duration like 1:30, 1.5, 90m or 1h30 (0 is allowed). ${!editing ? 'Leave empty to start a timer (today only).' : ''}</div>
             <div class="kdv-error text-danger" hidden></div>
           </div>
           <div class="kdv-dialog-foot">
             <button type="submit" class="btn btn-primary kdv-submit">Save entry</button>
             <button type="button" class="btn kdv-cancel">Cancel</button>
             <div class="kdv-spacer"></div>
-            ${editing ? '<button type="button" class="btn btn-outline-danger kdv-delete">Delete</button>' : ''}
+            ${editing && state.canDelete !== false ? '<button type="button" class="btn btn-outline-danger kdv-delete">Delete</button>' : ''}
+            ${editing && state.canDelete === false ? '<button type="button" class="btn btn-outline-secondary kdv-reset" title="Deleting entries isn\'t allowed for your account; this sets the entry to 0 minutes instead">Reset to 0:00</button>' : ''}
           </div>
         </form>
       </div>`);
@@ -481,7 +500,8 @@
     const updateSubmit = () => {
       if (editing) { submitBtn.textContent = 'Save changes'; return; }
       const secs = parseDur(durInput.value);
-      submitBtn.textContent = secs === 0 && isToday ? 'Start timer' : 'Save entry';
+      // Empty field = start a timer (today); an explicit 0 / 0:00 is a valid 0-minute entry.
+      submitBtn.textContent = !durInput.value.trim() && isToday ? 'Start timer' : 'Save entry';
     };
     durInput.addEventListener('input', updateSubmit);
     updateSubmit();
@@ -527,7 +547,27 @@
     if (delBtn) delBtn.addEventListener('click', async () => {
       if (!delBtn.classList.contains('is-confirm')) { delBtn.classList.add('is-confirm'); delBtn.textContent = 'Click again to delete'; return; }
       close();
-      await run(() => api(`/timesheets/${entry.id}`, { method: 'DELETE' }), 'Entry deleted');
+      await run(async () => {
+        try {
+          await api(`/timesheets/${entry.id}`, { method: 'DELETE' });
+        } catch (err) {
+          // Not allowed after all (e.g. permission removed): offer Reset from now on.
+          if (/\((403|405)\)|Forbidden|Method Not Allowed/.test(err.message)) {
+            state.canDelete = false;
+            throw new Error('Deleting entries isn\'t allowed for your account. Open the entry again and use "Reset to 0:00" instead.');
+          }
+          throw err;
+        }
+      }, 'Entry deleted');
+    });
+
+    // Where deleting isn't allowed: set the entry to 0 minutes (end = begin); also stops a running entry.
+    const resetBtn = overlay.querySelector('.kdv-reset');
+    if (resetBtn) resetBtn.addEventListener('click', async () => {
+      if (!resetBtn.classList.contains('is-confirm')) { resetBtn.classList.add('is-confirm'); resetBtn.textContent = 'Click again to reset to 0:00'; return; }
+      close();
+      const begin = `${datePart(entry.begin)}T${timePart(entry.begin)}:00`;
+      await run(() => api(`/timesheets/${entry.id}`, { method: 'PATCH', body: JSON.stringify({ begin, end: begin }) }), 'Entry reset to 0:00');
     });
 
     form.addEventListener('submit', async (e) => {
@@ -544,14 +584,13 @@
         if (editing) {
           const body = { project: sel.projectId, activity: sel.activityId, description };
           if (!running) {
-            if (!secs) { submitBtn.disabled = false; return fail('Duration must be more than 0. Use Delete to remove the entry.'); }
             const b = minutesOf(timePart(entry.begin));
             const end = Math.min(b + Math.round(secs / 60), 24 * 60 - 1);
             body.end = `${datePart(entry.begin)}T${hhmmOf(end)}:00`;
           }
           close();
           await run(() => api(`/timesheets/${entry.id}`, { method: 'PATCH', body: JSON.stringify(body) }), 'Entry updated');
-        } else if (!secs) {
+        } else if (!durInput.value.trim()) {
           if (!isToday) { submitBtn.disabled = false; return fail('Enter a duration (timers can only be started for today).'); }
           close();
           await startTimer(sel.projectId, sel.activityId, description);
