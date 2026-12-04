@@ -72,12 +72,25 @@
     recent: [],
     activitiesByProject: new Map(),
     loading: false,
+    canContinue: false, // Mearra's Continue endpoint is available (checked in loadMeta)
   };
 
   const weekStart = (d) => { const diff = (dow(d) - state.weekStartDay + 7) % 7; return addDays(d, -diff); };
   const weekDays = (d) => { const s = weekStart(d); return [...Array(7)].map((_, i) => addDays(s, i)); };
 
+  // Side-effect-free check for Mearra's Continue endpoint: it only accepts PATCH, so a GET answers
+  // 405 (Method Not Allowed) when the route exists and 404 when it doesn't.
+  async function detectContinue() {
+    try {
+      const res = await fetch('/api/mearra/timesheets/0/continue', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      return res.status === 405;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function loadMeta() {
+    detectContinue().then((ok) => { state.canContinue = ok; if (ok) render(); });
     const [me, projects, customers, recent] = await Promise.all([
       api('/users/me').catch(() => null),
       api('/projects?visible=1'),
@@ -261,7 +274,9 @@
                 <div class="kdv-row-time kdv-muted">${timePart(e.begin)}–${e.end ? timePart(e.end) : 'now'}</div>
                 <div class="kdv-row-dur" data-dur="${e.id}">${fmtDur(entrySeconds(e))}</div>
                 ${e.end
-                  ? `<button type="button" class="btn kdv-start" data-act="restart" title="Start a new timer with this project/activity">${icon('play')} Start</button>`
+                  ? (state.canContinue && datePart(e.begin) === today
+                    ? `<button type="button" class="btn kdv-start" data-act="continue" title="Continue this entry: it runs again and keeps the time already logged">${icon('play')} Continue</button>`
+                    : `<button type="button" class="btn kdv-start" data-act="restart" title="Start a new timer today with this project/activity">${icon('play')} Start</button>`)
                   : `<button type="button" class="btn btn-danger kdv-stop" data-act="stop">${icon('stop')} Stop</button>`}
                 <button type="button" class="btn kdv-edit" data-act="edit">Edit</button>
               </div>`).join('')}
@@ -328,6 +343,7 @@
       if (actBtn.dataset.act === 'edit') openModal(entry);
       if (actBtn.dataset.act === 'stop') await run(() => api(`/timesheets/${id}/stop`, { method: 'PATCH' }), 'Timer stopped');
       if (actBtn.dataset.act === 'restart') await startTimer(entry.project.id, entry.activity.id, entry.description || '');
+      if (actBtn.dataset.act === 'continue') await continueEntry(entry);
     }
   });
   root.addEventListener('change', (e) => {
@@ -373,6 +389,20 @@
       method: 'POST',
       body: JSON.stringify({ begin: `${date}T${hhmmOf(start)}:00`, end: `${date}T${hhmmOf(end)}:00`, project: projectId, activity: activityId, description }),
     });
+  }
+
+  // Mearra's Kimai plugin adds PATCH /api/mearra/timesheets/{id}/continue: the same entry runs again,
+  // its begin moves to "now minus the time already logged", so the total is kept and the gap is not
+  // counted. Only offered when the endpoint exists (state.canContinue) and for today's entries
+  // (on an older entry it would move the entry to today).
+  async function continueEntry(entry) {
+    await run(async () => {
+      // Kimai allows one running entry here; stop any other running timer first, as starting one would.
+      for (const r of state.entries.filter((x) => !x.end && x.id !== entry.id)) {
+        await api(`/timesheets/${r.id}/stop`, { method: 'PATCH' });
+      }
+      await api(`/mearra/timesheets/${entry.id}/continue`, { method: 'PATCH', body: '{}' });
+    }, 'Entry continued');
   }
 
   async function startTimer(projectId, activityId, description) {
