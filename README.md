@@ -22,7 +22,7 @@ New entries are placed right after the day's last entry (or at 09:00 if the day 
 
 1. Get the `kimai-enhancement-suite` folder by cloning the repo, or by downloading
    `kimai-enhancement-suite-vX.Y.Z.zip` from the
-   [latest release](https://github.com/DavisAre/kimai-enhancement-suite/releases/latest) and
+   [latest release](https://github.com/DavisAre/enhancement-suite-for-kimai/releases/latest) and
    **extracting it first** (double-click it on macOS, or right-click → *Extract All* on Windows).
    Browsers can't load an extension from a `.zip` archive: dragging or selecting the archive fails
    with "Could not unzip extension for install". Keep the extracted folder somewhere permanent;

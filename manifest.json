@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Enhancement Suite for Kimai",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Adds a Daily hours view to the Time Tracking menu. Independent project, not affiliated with Kimai.",
   "icons": {
     "16": "icons/icon16.png",
