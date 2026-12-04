@@ -18,11 +18,15 @@ The Daily view shows one day at a time:
 Entries are saved through Kimai's own API with your logged-in session; nothing is sent anywhere else.
 New entries are placed right after the day's last entry (or at 09:00 if the day is empty).
 
-## Install in Brave (or Chrome)
+## Install in Chrome, Brave or Edge
 
-1. Unzip the folder somewhere permanent.
-2. Open `brave://extensions` and turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select the `kimai-enhancement-suite` folder.
+1. Get the `kimai-enhancement-suite` folder (clone the repo or unzip it) and keep it somewhere permanent;
+   the browser loads the extension from that folder every time it starts.
+2. Open the extensions page and turn on **Developer mode**:
+   - Chrome: `chrome://extensions` (toggle top right)
+   - Brave: `brave://extensions` (toggle top right)
+   - Edge: `edge://extensions` (toggle in the left sidebar)
+3. Click **Load unpacked** and select the `kimai-enhancement-suite` folder itself (not a zip or a file inside it).
 4. In Kimai, open *Time Tracking → Daily hours*.
 
 To update after changing files, click the reload icon on the extension card.
