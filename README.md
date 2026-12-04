@@ -20,7 +20,9 @@ New entries are placed right after the day's last entry (or at 09:00 if the day 
 
 ## Install in Chrome, Brave or Edge
 
-1. Get the `kimai-enhancement-suite` folder by cloning the repo, or by downloading the `.zip` and
+1. Get the `kimai-enhancement-suite` folder by cloning the repo, or by downloading
+   `kimai-enhancement-suite-vX.Y.Z.zip` from the
+   [latest release](https://github.com/DavisAre/kimai-enhancement-suite/releases/latest) and
    **extracting it first** (double-click it on macOS, or right-click → *Extract All* on Windows).
    Browsers can't load an extension from a `.zip` archive: dragging or selecting the archive fails
    with "Could not unzip extension for install". Keep the extracted folder somewhere permanent;
@@ -38,3 +40,14 @@ New entries are placed right after the day's last entry (or at 09:00 if the day 
 4. In Kimai, open *Time Tracking → Daily hours*.
 
 To update after changing files, click the reload icon on the extension card.
+
+## Releasing
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`):
+
+1. Bump `"version"` in `manifest.json` (e.g. `1.6.0`) and commit.
+2. Tag and push: `git tag v1.6.0 && git push origin v1.6.0`
+
+The workflow checks the tag matches `manifest.json`, builds `kimai-enhancement-suite-v1.6.0.zip`
+(extracts to a ready-to-load `kimai-enhancement-suite/` folder) and publishes it as a GitHub Release
+with notes generated from the commits since the previous release.

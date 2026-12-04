@@ -1,0 +1,47 @@
+# Builds the extension zip and publishes a GitHub Release when a version tag is pushed.
+#
+#   1. Bump "version" in manifest.json (e.g. 1.6.0) and commit.
+#   2. git tag v1.6.0 && git push origin v1.6.0
+#
+# The release gets kimai-enhancement-suite-v1.6.0.zip, which extracts to a
+# kimai-enhancement-suite/ folder ready for "Load unpacked".
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # needed to create the release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches manifest.json
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          MANIFEST_VERSION="$(jq -r .version manifest.json)"
+          if [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match manifest.json version $MANIFEST_VERSION. Bump manifest.json or retag."
+            exit 1
+          fi
+
+      - name: Build the extension zip
+        run: |
+          mkdir -p dist/kimai-enhancement-suite
+          cp manifest.json content.js content.css README.md dist/kimai-enhancement-suite/
+          cp -r icons dist/kimai-enhancement-suite/
+          cd dist
+          zip -r "kimai-enhancement-suite-${GITHUB_REF_NAME}.zip" kimai-enhancement-suite
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/kimai-enhancement-suite-${GITHUB_REF_NAME}.zip" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
