@@ -20,13 +20,21 @@ New entries are placed right after the day's last entry (or at 09:00 if the day 
 
 ## Install in Chrome, Brave or Edge
 
-1. Get the `kimai-enhancement-suite` folder (clone the repo or unzip it) and keep it somewhere permanent;
+1. Get the `kimai-enhancement-suite` folder by cloning the repo, or by downloading the `.zip` and
+   **extracting it first** (double-click it on macOS, or right-click → *Extract All* on Windows).
+   Browsers can't load an extension from a `.zip` archive: dragging or selecting the archive fails
+   with "Could not unzip extension for install". Keep the extracted folder somewhere permanent;
    the browser loads the extension from that folder every time it starts.
 2. Open the extensions page and turn on **Developer mode**:
    - Chrome: `chrome://extensions` (toggle top right)
    - Brave: `brave://extensions` (toggle top right)
    - Edge: `edge://extensions` (toggle in the left sidebar)
-3. Click **Load unpacked** and select the `kimai-enhancement-suite` folder itself (not a zip or a file inside it).
+3. Click **Load unpacked** and select the extracted `kimai-enhancement-suite` folder itself, the one that
+   contains `manifest.json` (not the `.zip`, and not a file inside the folder).
+
+   More detail: Chrome's official guide to
+   [loading an unpacked extension](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
+   (the same steps apply in Brave and Edge, only the extensions page address differs).
 4. In Kimai, open *Time Tracking → Daily hours*.
 
 To update after changing files, click the reload icon on the extension card.
